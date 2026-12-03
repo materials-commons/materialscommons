@@ -1,10 +1,12 @@
-<div id="{{slugify($name)}}" class="container border rounded" hx-target="this" hx-swap="outerHTML">
+<div @if(empty($inline)) id="{{slugify($name)}}" hx-target="this" hx-swap="outerHTML" @endif class="container border rounded">
+    @if(empty($inline))
     <div class="row">
         <div class="col-12">
             <a href="#" hx-get="{{route('projects.attributes.close-details-by-name', [$project, $name])}}"
                class="mb-2 float-end me-2">Close</a>
         </div>
     </div>
+    @endif
     <div class="row ms-1">
         <h5>Attribute: <u>{{$name}}</u></h5>
     </div>
