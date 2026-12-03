@@ -267,54 +267,54 @@
     });
     window.mc_grids = [];
 
-    @auth
-    let eventSource = null;
-    document.addEventListener('DOMContentLoaded', () => {
-        requestAnimationFrame(() => {
-            eventSource = new EventSource('/sse?api_token={{auth()->user()->api_token}}');
-            eventSource.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                //console.log('Parsed SSE data:', data);
-                if (data.command) {
-                    switch (data.command) {
-                        case 'register':
-                            Livewire.dispatch('refresh-clients');
-                            break;
-                        case 'unregister':
-                            Livewire.dispatch('refresh-clients');
-                            break;
-                        case 'upload_started':
-                        case 'upload_progress':
-                        case 'upload_completed':
-                        case 'upload_failed':
-                        case 'upload_cancelled':
-                        case 'upload_snapshot':
-                            window.mcUploadStatusStore?.handleEvent(data);
-                            break;
-                        default:
-                            console.warn('Unknown SSE command:', data.command);
-                    }
-                }
-            };
+{{--    @auth--}}
+{{--    let eventSource = null;--}}
+{{--    document.addEventListener('DOMContentLoaded', () => {--}}
+{{--        requestAnimationFrame(() => {--}}
+{{--            eventSource = new EventSource('/sse?api_token={{auth()->user()->api_token}}');--}}
+{{--            eventSource.onmessage = (event) => {--}}
+{{--                const data = JSON.parse(event.data);--}}
+{{--                //console.log('Parsed SSE data:', data);--}}
+{{--                if (data.command) {--}}
+{{--                    switch (data.command) {--}}
+{{--                        case 'register':--}}
+{{--                            Livewire.dispatch('refresh-clients');--}}
+{{--                            break;--}}
+{{--                        case 'unregister':--}}
+{{--                            Livewire.dispatch('refresh-clients');--}}
+{{--                            break;--}}
+{{--                        case 'upload_started':--}}
+{{--                        case 'upload_progress':--}}
+{{--                        case 'upload_completed':--}}
+{{--                        case 'upload_failed':--}}
+{{--                        case 'upload_cancelled':--}}
+{{--                        case 'upload_snapshot':--}}
+{{--                            window.mcUploadStatusStore?.handleEvent(data);--}}
+{{--                            break;--}}
+{{--                        default:--}}
+{{--                            console.warn('Unknown SSE command:', data.command);--}}
+{{--                    }--}}
+{{--                }--}}
+{{--            };--}}
 
-            eventSource.onerror = () => {
-                if (eventSource) {
-                    eventSource.close();
-                }
-            };
-        });
-    });
+{{--            eventSource.onerror = () => {--}}
+{{--                if (eventSource) {--}}
+{{--                    eventSource.close();--}}
+{{--                }--}}
+{{--            };--}}
+{{--        });--}}
+{{--    });--}}
 
-    function stopSSE() {
-        if (eventSource) {
-            eventSource.close();
-            eventSource = null;
-        }
-    }
+{{--    function stopSSE() {--}}
+{{--        if (eventSource) {--}}
+{{--            eventSource.close();--}}
+{{--            eventSource = null;--}}
+{{--        }--}}
+{{--    }--}}
 
-    window.addEventListener('beforeunload', stopSSE);
-    window.addEventListener('pagehide', stopSSE);
-    @endauth
+{{--    window.addEventListener('beforeunload', stopSSE);--}}
+{{--    window.addEventListener('pagehide', stopSSE);--}}
+{{--    @endauth--}}
 
 
 </script>
