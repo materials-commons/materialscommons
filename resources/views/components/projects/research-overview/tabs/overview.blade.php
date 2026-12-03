@@ -11,6 +11,10 @@
     $hasDescription = filled($project->description ?? null) || filled($project->summary ?? null);
 @endphp
 
+@can('viewSummary', $project)
+    <livewire:projects.research-overview.project-summary :project="$project" :key="'project-summary-' . $project->id" />
+@endcan
+
 <div class="row g-3">
     <div class="col-12 col-lg-6">
         <div class="card border-0 shadow-sm h-100">

@@ -182,7 +182,7 @@
 
         const restoredProjectResearchOverviewTab = window.localStorage.getItem(projectResearchOverviewTabStorageKey);
 
-        if (restoredProjectResearchOverviewTab) {
+        if (restoredProjectResearchOverviewTab && !new URLSearchParams(window.location.search).has('researchTab')) {
             $wire.restoreTab(restoredProjectResearchOverviewTab);
         }
 

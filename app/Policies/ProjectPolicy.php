@@ -22,6 +22,24 @@ class ProjectPolicy
         //
     }
 
+    public function viewSummary(User $user, Project $project): bool
+    {
+        if ($project->deleted_at !== null) {
+            return false;
+        }
+
+        if ($project->owner_id === $user->id) {
+            return true;
+        }
+
+        if ($project->team_id === null) {
+            return false;
+        }
+
+        return DB::table('team2member')->where('team_id', $project->team_id)->where('user_id', $user->id)->exists()
+            || DB::table('team2admin')->where('team_id', $project->team_id)->where('user_id', $user->id)->exists();
+    }
+
     public function updateUsers(User $user, Project $project)
     {
         if ($project->owner_id === $user->id) {
