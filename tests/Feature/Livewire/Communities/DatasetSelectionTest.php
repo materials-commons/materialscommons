@@ -47,6 +47,10 @@ class DatasetSelectionTest extends TestCase
                 ->assertSee('Dataset summary')
                 ->assertSeeHtml('id="' . $dataset->uuid . '"')
                 ->assertSeeHtml('type="checkbox"')
+                ->assertSeeHtml('wire:ignore')
+                ->assertSeeHtml('data-dataset-id="' . $dataset->id . '"')
+                ->assertSeeHtml('$wire.toggleDataset(Number($event.target.dataset.datasetId))')
+                ->assertDontSeeHtml('wire:click="toggleDataset')
                 ->assertSee('Done');
     }
 

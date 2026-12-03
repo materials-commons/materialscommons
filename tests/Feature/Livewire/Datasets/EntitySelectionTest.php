@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire\Datasets;
 use App\Livewire\Datasets\EntitySelection;
 use App\Models\Dataset;
 use App\Models\Entity;
+use App\Models\Experiment;
 use App\Models\Project;
 use App\Models\User;
 use Facades\Tests\Factories\ProjectFactory;
@@ -45,6 +46,11 @@ class EntitySelectionTest extends TestCase
                 ->assertSee('Sample 001')
                 ->assertSeeHtml('id="' . $entity->uuid . '"')
                 ->assertSeeHtml('type="checkbox"')
+                ->assertSeeHtml('wire:ignore')
+                ->assertSeeHtml('data-entity-id="' . $entity->id . '"')
+                ->assertSeeHtml('$wire.toggleEntity(Number($event.target.dataset.entityId))')
+                ->assertDontSeeHtml('wire:click="toggleEntity')
+                ->assertSeeHtml("rows().nodes()")
                 ->assertSee('Select All Samples')
                 ->assertSee('Unselect All Samples');
     }
@@ -65,6 +71,8 @@ class EntitySelectionTest extends TestCase
             'project_id' => $project->id,
             'owner_id' => $user->id,
         ]);
+        $experiment = Experiment::factory()->create(['project_id' => $project->id, 'owner_id' => $user->id]);
+        $entity->experiments()->attach($experiment);
 
         $this->actingAs($user);
 
@@ -75,10 +83,11 @@ class EntitySelectionTest extends TestCase
         ])
                 ->call('toggleEntity', $entity->id);
 
-        $this->assertDatabaseHas('item2dataset', [
-            'dataset_id' => $dataset->id,
-            'item_id' => $entity->id,
-            'item_type' => Entity::class,
+        $this->assertDatabaseHas('item2entity_selection', [
+            'item_id' => $dataset->id,
+            'entity_name' => $entity->name,
+            'experiment_id' => $experiment->id,
+            'item_type' => Dataset::class,
         ]);
 
         Livewire::test(EntitySelection::class, [
@@ -88,10 +97,11 @@ class EntitySelectionTest extends TestCase
         ])
                 ->call('toggleEntity', $entity->id);
 
-        $this->assertDatabaseMissing('item2dataset', [
-            'dataset_id' => $dataset->id,
-            'item_id' => $entity->id,
-            'item_type' => Entity::class,
+        $this->assertDatabaseMissing('item2entity_selection', [
+            'item_id' => $dataset->id,
+            'entity_name' => $entity->name,
+            'experiment_id' => $experiment->id,
+            'item_type' => Dataset::class,
         ]);
     }
 
@@ -116,6 +126,9 @@ class EntitySelectionTest extends TestCase
             'project_id' => $project->id,
             'owner_id' => $user->id,
         ]);
+        $experiment = Experiment::factory()->create(['project_id' => $project->id, 'owner_id' => $user->id]);
+        $entity1->experiments()->attach($experiment);
+        $entity2->experiments()->attach($experiment);
 
         $this->actingAs($user);
 
@@ -126,16 +139,18 @@ class EntitySelectionTest extends TestCase
         ])
                 ->call('selectAllEntities');
 
-        $this->assertDatabaseHas('item2dataset', [
-            'dataset_id' => $dataset->id,
-            'item_id' => $entity1->id,
-            'item_type' => Entity::class,
+        $this->assertDatabaseHas('item2entity_selection', [
+            'item_id' => $dataset->id,
+            'entity_name' => $entity1->name,
+            'experiment_id' => $experiment->id,
+            'item_type' => Dataset::class,
         ]);
 
-        $this->assertDatabaseHas('item2dataset', [
-            'dataset_id' => $dataset->id,
-            'item_id' => $entity2->id,
-            'item_type' => Entity::class,
+        $this->assertDatabaseHas('item2entity_selection', [
+            'item_id' => $dataset->id,
+            'entity_name' => $entity2->name,
+            'experiment_id' => $experiment->id,
+            'item_type' => Dataset::class,
         ]);
 
         Livewire::test(EntitySelection::class, [
@@ -145,16 +160,18 @@ class EntitySelectionTest extends TestCase
         ])
                 ->call('unselectAllEntities');
 
-        $this->assertDatabaseMissing('item2dataset', [
-            'dataset_id' => $dataset->id,
-            'item_id' => $entity1->id,
-            'item_type' => Entity::class,
+        $this->assertDatabaseMissing('item2entity_selection', [
+            'item_id' => $dataset->id,
+            'entity_name' => $entity1->name,
+            'experiment_id' => $experiment->id,
+            'item_type' => Dataset::class,
         ]);
 
-        $this->assertDatabaseMissing('item2dataset', [
-            'dataset_id' => $dataset->id,
-            'item_id' => $entity2->id,
-            'item_type' => Entity::class,
+        $this->assertDatabaseMissing('item2entity_selection', [
+            'item_id' => $dataset->id,
+            'entity_name' => $entity2->name,
+            'experiment_id' => $experiment->id,
+            'item_type' => Dataset::class,
         ]);
     }
 

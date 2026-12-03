@@ -15,12 +15,14 @@
     <br>
 
     <div class="float-end">
-        <a href="#" class="ms-4 mb-2" wire:click.prevent="selectAllEntities">Select All Samples</a>
-        <a href="#" class="ms-4 mb-2" wire:click.prevent="unselectAllEntities">Unselect All Samples</a>
+        <a href="#" class="ms-4 mb-2" x-data x-on:click.prevent="await $wire.selectAllEntities(); $('#entities').DataTable().rows().nodes().to$().find('input[data-entity-id]').prop('checked', true)">Select All Samples</a>
+        <a href="#" class="ms-4 mb-2" x-data x-on:click.prevent="await $wire.unselectAllEntities(); $('#entities').DataTable().rows().nodes().to$().find('input[data-entity-id]').prop('checked', false)">Unselect All Samples</a>
     </div>
 
     <br>
 
+    @php($selectedEntities = $dataset->entitiesFromTemplate())
+    <div wire:ignore x-data x-on:change="if ($event.target.matches('input[data-entity-id]')) $wire.toggleEntity(Number($event.target.dataset.entityId))">
     <table id="entities" class="table table-hover" style="width:100%">
         <thead>
         <tr>
@@ -35,20 +37,21 @@
                 <td>
                     <a href="#">{{ $entity->name }}</a>
                 </td>
-                <td>{{ $entityExperiments($entity) }}</td>
+                <td>{{ $entity->experiments->pluck('name')->join(',') }}</td>
                 <td>
                     <div class="mb-3 form-check-inline">
                         <input type="checkbox"
                                class="form-check-input entity-checkbox"
                                id="{{ $entity->uuid }}"
-                               wire:click="toggleEntity({{ $entity->id }})"
-                            @checked($entityInDataset($entity))>
+                               data-entity-id="{{ $entity->id }}"
+                            @checked($selectedEntities->contains($entity->id))>
                     </div>
                 </td>
             </tr>
         @endforeach
         </tbody>
     </table>
+    </div>
 
     @push('scripts')
         <script>

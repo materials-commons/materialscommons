@@ -42,7 +42,11 @@ class ActivitySelectionTest extends TestCase
         ])
                 ->assertSee('Polishing')
                 ->assertSeeHtml('id="' . $activity->uuid . '"')
-                ->assertSeeHtml('type="checkbox"');
+                ->assertSeeHtml('type="checkbox"')
+                ->assertSeeHtml('wire:ignore')
+                ->assertSeeHtml('data-activity-id="' . $activity->id . '"')
+                ->assertSeeHtml('$wire.toggleActivity(Number($event.target.dataset.activityId))')
+                ->assertDontSeeHtml('wire:click="toggleActivity');
     }
 
     #[Test]

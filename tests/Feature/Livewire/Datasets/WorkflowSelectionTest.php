@@ -45,7 +45,11 @@ class WorkflowSelectionTest extends TestCase
                 ->assertSee('Heat Treatment Workflow')
                 ->assertSee('Workflow summary')
                 ->assertSeeHtml('id="'.$workflow->uuid.'"')
-                ->assertSeeHtml('type="checkbox"');
+                ->assertSeeHtml('type="checkbox"')
+                ->assertSeeHtml('wire:ignore')
+                ->assertSeeHtml('data-workflow-id="'.$workflow->id.'"')
+                ->assertSeeHtml('$wire.toggleWorkflow(Number($event.target.dataset.workflowId))')
+                ->assertDontSeeHtml('wire:click="toggleWorkflow');
     }
 
     #[Test]

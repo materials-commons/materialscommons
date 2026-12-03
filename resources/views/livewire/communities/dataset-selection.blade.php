@@ -3,6 +3,7 @@
 
     <br/>
 
+    <div wire:ignore x-data x-on:change="if ($event.target.matches('input[data-dataset-id]')) $wire.toggleDataset(Number($event.target.dataset.datasetId))">
     <table id="datasets" class="table table-hover" style="width:100%">
         <thead>
         <tr>
@@ -25,7 +26,7 @@
                         <input type="checkbox"
                                class="form-check-input"
                                id="{{ $dataset->uuid }}"
-                               wire:click="toggleDataset({{ $dataset->id }})"
+                               data-dataset-id="{{ $dataset->id }}"
                             @checked($dataset->communities->contains($community->id))>
                     </div>
                 </td>
@@ -33,6 +34,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
 
     <div class="float-end">
         <a href="{{ route('communities.edit', [$community]) }}" class="action-link">Done</a>

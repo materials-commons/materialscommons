@@ -66,6 +66,9 @@ class FileSelectionTest extends TestCase
                 ->assertSeeHtml('id="'.$file->uuid.'"')
                 ->assertSeeHtml('id="'.$directory->uuid.'"')
                 ->assertSeeHtml('type="checkbox"')
+                ->assertSeeHtml('wire:ignore')
+                ->assertSeeHtml('data-file-id="'.$file->id.'"')
+                ->assertSeeHtml('data-file-id="'.$directory->id.'"')
                 ->assertSee('Files will be added or removed automatically as you select them.');
     }
 

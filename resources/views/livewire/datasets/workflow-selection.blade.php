@@ -21,6 +21,7 @@
         </a>
     </div>
 
+    <div wire:ignore x-data x-on:change="if ($event.target.matches('input[data-workflow-id]')) $wire.toggleWorkflow(Number($event.target.dataset.workflowId))">
     <table id="entities" class="table table-hover" style="width:100%">
         <thead>
         <tr>
@@ -44,7 +45,7 @@
                         <input type="checkbox"
                                class="form-check-input"
                                id="{{ $workflow->uuid }}"
-                               wire:click="toggleWorkflow({{ $workflow->id }})"
+                               data-workflow-id="{{ $workflow->id }}"
                             @checked($this->workflowInDataset($workflow))>
                     </div>
                 </td>
@@ -58,6 +59,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
 
     @push('scripts')
         <script>

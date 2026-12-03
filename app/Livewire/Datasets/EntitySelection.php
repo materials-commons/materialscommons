@@ -36,28 +36,30 @@ class EntitySelection extends Component
 
         $this->dataset = $action($entity, $this->dataset->fresh());
         $this->dataset->globus_acl_id = null;
-        $this->samplesCount = $this->dataset->entities()->count();
+        $this->samplesCount = $this->dataset->entitiesFromTemplate()->count();
     }
 
     public function selectAllEntities(): void
     {
         $action = new UpdateDatasetEntitySelectionAction();
+        $selectedEntities = $this->dataset->fresh()->entitiesFromTemplate();
 
         foreach ($this->project->entities as $entity) {
-            if (!$this->dataset->fresh()->entities()->where('entities.id', $entity->id)->exists()) {
+            if (!$selectedEntities->contains($entity->id)) {
                 $this->dataset = $action($entity, $this->dataset->fresh());
             }
         }
 
-        $this->samplesCount = $this->dataset->fresh()->entities()->count();
+        $this->samplesCount = $this->dataset->fresh()->entitiesFromTemplate()->count();
     }
 
     public function unselectAllEntities(): void
     {
         $action = new UpdateDatasetEntitySelectionAction();
+        $selectedEntities = $this->dataset->fresh()->entitiesFromTemplate();
 
         foreach ($this->project->entities as $entity) {
-            if ($this->dataset->fresh()->entities()->where('entities.id', $entity->id)->exists()) {
+            if ($selectedEntities->contains($entity->id)) {
                 $this->dataset = $action($entity, $this->dataset->fresh());
             }
         }

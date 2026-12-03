@@ -45,6 +45,10 @@ class WorkflowAttachmentTest extends TestCase
                 ->assertSee('Workflow A')
                 ->assertSeeHtml('id="'.$workflow->uuid.'"')
                 ->assertSeeHtml('type="checkbox"')
+                ->assertSeeHtml('wire:ignore')
+                ->assertSeeHtml('data-workflow-id="'.$workflow->id.'"')
+                ->assertSeeHtml('$wire.toggleWorkflow(Number($event.target.dataset.workflowId))')
+                ->assertDontSeeHtml('wire:click="toggleWorkflow')
                 ->assertSee('Done');
     }
 

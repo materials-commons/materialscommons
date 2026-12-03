@@ -1,6 +1,7 @@
 <div>
     @include('app.projects.datasets.ce-tabs._short-overview')
 
+    <div wire:ignore x-data x-on:change="if ($event.target.matches('input[data-activity-id]')) $wire.toggleActivity(Number($event.target.dataset.activityId))">
     <table id="activities" class="table table-hover" style="width:100%">
         <thead>
         <tr>
@@ -21,7 +22,7 @@
                         <input type="checkbox"
                                class="form-check-input"
                                id="{{ $activity->uuid }}"
-                               wire:click="toggleActivity({{ $activity->id }})"
+                               data-activity-id="{{ $activity->id }}"
                             @checked($this->activityInDataset($activity))>
                     </div>
                 </td>
@@ -29,6 +30,7 @@
         @endforeach
         </tbody>
     </table>
+    </div>
 
     @push('scripts')
         <script>
