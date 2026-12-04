@@ -38,6 +38,12 @@ class ProjectSummaryGenerationTest extends TestCase
         } catch (AuthorizationException $exception) {
             $this->assertSame($first->generation_id, $action->get($owner, $project)->generation_id);
         }
+        try {
+            $action->retry(User::factory()->create(), $project);
+            $this->fail('Unauthorized retry was accepted');
+        } catch (AuthorizationException $exception) {
+            $this->assertSame($first->generation_id, $action->get($owner, $project)->generation_id);
+        }
     }
 
     public function test_success_persists_trusted_sources_and_duplicate_delivery_does_not_run(): void
@@ -49,8 +55,13 @@ class ProjectSummaryGenerationTest extends TestCase
         $summary = app(RequestProjectSummaryAction::class)->execute($owner, $project);
         $job = new GenerateProjectSummaryJob($project->id, $owner->id, $summary->generation_id);
         $client = $this->mock(ProjectSummaryModelClient::class);
-        $client->shouldReceive('generate')->once()->andReturnUsing(function ($snapshot) use ($summary) {
+        $client->shouldReceive('generate')->once()->andReturnUsing(function ($snapshot, $progress) use ($summary) {
             $this->assertSame('generating', $summary->fresh()->stage);
+            (new GenerateProjectSummaryJob($summary->project_id, $summary->requested_by, $summary->generation_id))->failed(null);
+            $this->assertSame('generating', $summary->fresh()->stage);
+            $progress(18, false);
+            $this->assertSame(18, $summary->fresh()->progress_bytes);
+            $this->assertNotNull($summary->fresh()->progress_at);
             return 'Generated overview';
         });
 
@@ -103,7 +114,7 @@ class ProjectSummaryGenerationTest extends TestCase
         $this->assertSame('Old', $summary->fresh()->summary);
     }
 
-    public function test_abandoned_generation_is_replaced_and_late_result_is_fenced(): void
+    public function test_only_explicit_retry_replaces_active_generation_and_fences_old_result(): void
     {
         Queue::fake();
         $owner = User::factory()->create();
@@ -113,9 +124,11 @@ class ProjectSummaryGenerationTest extends TestCase
         $old = $action->execute($owner, $project);
         $oldToken = $old->generation_id;
         $client = $this->mock(ProjectSummaryModelClient::class);
-        $client->shouldReceive('generate')->once()->andReturnUsing(function () use ($action, $owner, $project) {
-            ProjectSummary::query()->where('project_id', $project->id)->update(['stage_started_at' => now()->subHours(2)]);
-            $action->execute($owner, $project);
+        $client->shouldReceive('generate')->once()->andReturnUsing(function ($snapshot, $progress) use ($action, $owner, $project, $oldToken) {
+            ProjectSummary::query()->where('project_id', $project->id)->update(['stage_started_at' => now()->subYears(2)]);
+            $this->assertSame($oldToken, $action->execute($owner, $project)->generation_id);
+            $action->retry($owner, $project);
+            $progress(5, false);
             return 'Stale';
         });
         (new GenerateProjectSummaryJob($project->id, $owner->id, $oldToken))
@@ -124,6 +137,10 @@ class ProjectSummaryGenerationTest extends TestCase
         $this->assertNotSame($oldToken, $new->generation_id);
         $this->assertSame('queued', $new->stage);
         $this->assertNull($new->summary);
+        $this->assertSame(0, $new->progress_bytes);
+        $this->assertNull($new->progress_at);
+        (new GenerateProjectSummaryJob($project->id, $owner->id, $oldToken))->failed(null);
+        $this->assertSame('queued', $new->fresh()->stage);
         Queue::assertPushed(GenerateProjectSummaryJob::class, 2);
     }
 
@@ -145,7 +162,7 @@ class ProjectSummaryGenerationTest extends TestCase
 
         $retry = $action->execute($owner, $project);
         (new GenerateProjectSummaryJob($project->id, $owner->id, $retry->generation_id))->failed(null);
-        $this->assertSame('unavailable', $retry->fresh()->error);
+        $this->assertSame('queued', $retry->fresh()->stage);
         $this->assertSame('Old', $retry->fresh()->summary);
     }
 

@@ -50,7 +50,21 @@ class GenerateProjectSummaryJob implements ShouldQueue
             if (!$this->transition('building', ['stage' => 'generating'])) {
                 return;
             }
-            $text = $client->generate($snapshot);
+            $lastProgress = 0;
+            $activityAt = null;
+            $text = $client->generate($snapshot, function (int $bytes, bool $final = false) use (&$lastProgress, &$activityAt) {
+                $now = microtime(true);
+                if (!$final) {
+                    $activityAt = now();
+                }
+                if (!$activityAt || (!$final && $lastProgress !== 0 && $now - $lastProgress < 1)) {
+                    return;
+                }
+                $lastProgress = $now;
+                ProjectSummary::query()->where('project_id', $this->projectId)
+                    ->where('generation_id', $this->generationId)->where('requested_by', $this->userId)
+                    ->where('stage', 'generating')->update(['progress_at' => $activityAt, 'progress_bytes' => $bytes]);
+            });
             $sources = collect($context)->except('snapshot')->all();
             $sources['records_truncated'] = collect($snapshot['sections'])->contains(fn ($section) => $section['truncated']);
             $this->transition('generating', [
@@ -67,9 +81,7 @@ class GenerateProjectSummaryJob implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        foreach (['queued', 'building', 'generating'] as $stage) {
-            $this->failStage($stage, 'unavailable');
-        }
+        // A failed duplicate delivery cannot safely identify the worker that owns an active stage.
     }
 
     private function failStage(string $stage, string $error): void

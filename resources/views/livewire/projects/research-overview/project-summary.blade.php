@@ -21,8 +21,20 @@
                         @case('generating') Generating summary... @break
                     @endswitch
                 </p>
-            @elseif($stale)
-                <p class="text-danger mt-3 mb-0">Generation stopped responding. Please try again.</p>
+                @if($stageStartedAt)
+                    <p class="small text-muted mb-0">Current stage started <time datetime="{{ $stageStartedAt }}">{{ \Carbon\Carbon::parse($stageStartedAt)->diffForHumans() }}</time>.</p>
+                @endif
+                @if($stage === 'generating')
+                    @if($progressAt)
+                        <p class="small text-muted mb-0">Model output received: {{ number_format($progressBytes) }} bytes. Last output <time datetime="{{ $progressAt }}">{{ \Carbon\Carbon::parse($progressAt)->diffForHumans() }}</time>.</p>
+                    @else
+                        <p class="small text-muted mb-0">Waiting for the first model output; loading the model and processing metadata may take time.</p>
+                    @endif
+                @endif
+                <p class="small text-muted mb-0">No recent update does not necessarily mean the job has stopped. If it is stuck, retrying starts a new request; the old work may still be running.</p>
+                @if($enabled)
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" wire:click="retry" wire:confirm="Start a new request? The current job may still be running." wire:loading.attr="disabled" wire:target="retry">Retry request</button>
+                @endif
             @elseif($stage === 'failed')
                 <p class="text-danger mt-3 mb-0">
                     @switch($error)
@@ -36,7 +48,7 @@
             @endif
 
             @if($summary)
-                @if($active || $stale || $stage === 'failed')
+                @if($active || $stage === 'failed')
                     <p class="small text-muted mt-3 mb-0">Showing the last successful summary.</p>
                 @endif
                 <div class="mt-3" style="white-space: pre-wrap;">{{ $summary }}</div>

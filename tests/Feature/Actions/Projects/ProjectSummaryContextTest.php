@@ -26,7 +26,7 @@ class ProjectSummaryContextTest extends TestCase
         $this->assertSame($project->id, $result['snapshot']['project']['id']);
         $this->assertSame(['records_per_section' => 8, 'characters_per_field' => 500], $result['limits']);
         $this->assertFalse($result['text_truncated']);
-        foreach (['studies', 'datasets', 'samples', 'processes', 'files', 'directories'] as $section) {
+        foreach (['studies', 'datasets', 'samples', 'other_entities', 'processes', 'files', 'directories'] as $section) {
             $this->assertSame(['count' => 0, 'examples' => [], 'truncated' => false], $result['snapshot']['sections'][$section]);
         }
         foreach (['studies', 'datasets', 'samples', 'processes', 'files'] as $tab) {
@@ -127,6 +127,31 @@ class ProjectSummaryContextTest extends TestCase
 
         $this->expectException(ModelNotFoundException::class);
         (new BuildProjectSummaryContextAction())->execute($project);
+    }
+
+    public function test_includes_research_names_and_scoped_file_locations(): void
+    {
+        $project = Project::factory()->create(['name' => 'Alloy research', 'description' => 'Investigate fatigue']);
+        $other = Project::factory()->create();
+        Experiment::factory()->create(['project_id' => $project->id, 'name' => 'Microscopy study', 'description' => 'Inspect cracks']);
+        Entity::factory()->create(['project_id' => $project->id, 'category' => 'experimental', 'name' => 'Specimen A']);
+        Entity::factory()->create(['project_id' => $project->id, 'category' => 'computational', 'name' => 'Simulation A']);
+        Entity::factory()->create(['project_id' => $other->id, 'category' => 'computational', 'name' => 'Private simulation']);
+        $directory = File::factory()->create(['project_id' => $project->id, 'mime_type' => 'directory', 'path' => '/images']);
+        $foreign = File::factory()->create(['project_id' => $other->id, 'mime_type' => 'directory', 'path' => '/private']);
+        File::factory()->create(['project_id' => $project->id, 'directory_id' => $directory->id, 'name' => 'crack.png', 'mime_type' => 'image/png']);
+        File::factory()->create(['project_id' => $project->id, 'directory_id' => $foreign->id, 'name' => 'unknown.txt', 'mime_type' => 'text/plain']);
+
+        $snapshot = (new BuildProjectSummaryContextAction())->execute($project)['snapshot'];
+        $this->assertSame('Alloy research', $snapshot['project']['name']);
+        $this->assertSame('Microscopy study', $snapshot['sections']['studies']['examples'][0]['name']);
+        $this->assertSame('Specimen A', $snapshot['sections']['samples']['examples'][0]['name']);
+        $this->assertSame('Simulation A', $snapshot['sections']['other_entities']['examples'][0]['name']);
+        $files = collect($snapshot['sections']['files']['examples'])->keyBy('name');
+        $this->assertSame('/images/crack.png', $files['crack.png']['project_path']);
+        $this->assertNull($files['unknown.txt']['project_path']);
+        $this->assertStringNotContainsString('Private simulation', json_encode($snapshot));
+        $this->assertFalse($snapshot['text_truncated']);
     }
 
     public function test_file_scopes_and_metadata_fetch_remain_bounded_across_pages(): void

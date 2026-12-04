@@ -23,7 +23,17 @@ class RequestProjectSummaryAction
 
     public function execute(User $user, Project $project): ProjectSummary
     {
-        [$summary, $generationId] = DB::transaction(function () use ($user, $project) {
+        return $this->request($user, $project, false);
+    }
+
+    public function retry(User $user, Project $project): ProjectSummary
+    {
+        return $this->request($user, $project, true);
+    }
+
+    private function request(User $user, Project $project, bool $replace): ProjectSummary
+    {
+        [$summary, $generationId] = DB::transaction(function () use ($user, $project, $replace) {
             $project = Project::query()->lockForUpdate()->findOrFail($project->id);
             Gate::forUser($user)->authorize('viewSummary', $project);
 
@@ -33,9 +43,7 @@ class RequestProjectSummaryAction
             }
 
             $active = in_array($summary->stage, ['queued', 'building', 'generating'], true);
-            // A new request can replace abandoned work; its token fences off any late worker.
-            $timeout = max(3600, (int) config('project_summary.timeout', 30) * 2 + 300);
-            if ($active && $summary->stage_started_at && $summary->stage_started_at->gt(now()->subSeconds($timeout))) {
+            if ($active && !$replace) {
                 return [$summary, null];
             }
 
@@ -43,6 +51,7 @@ class RequestProjectSummaryAction
             $summary->update([
                 'stage' => 'queued', 'error' => null, 'generation_id' => $token,
                 'requested_by' => $user->id, 'stage_started_at' => now(),
+                'progress_at' => null, 'progress_bytes' => 0,
             ]);
 
             return [$summary, $token];

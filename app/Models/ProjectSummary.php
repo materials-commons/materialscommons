@@ -12,5 +12,7 @@ class ProjectSummary extends Model
         'sources' => 'array',
         'generated_at' => 'datetime',
         'stage_started_at' => 'datetime',
+        'progress_at' => 'datetime',
+        'progress_bytes' => 'integer',
     ];
 }

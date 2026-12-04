@@ -26,8 +26,9 @@ class BuildProjectSummaryContextAction
             'studies' => [Experiment::query()->where('project_id', $project->id), ['id', 'name', 'description', 'summary']],
             'datasets' => [Dataset::query()->where('project_id', $project->id), ['id', 'name', 'description', 'summary']],
             'samples' => [Entity::query()->where('project_id', $project->id)->whereNull('dataset_id')->where('category', 'experimental'), ['id', 'name', 'description', 'summary', 'category']],
+            'other_entities' => [Entity::query()->where('project_id', $project->id)->whereNull('dataset_id')->where(fn ($query) => $query->whereNull('category')->orWhere('category', '<>', 'experimental')), ['id', 'name', 'description', 'summary', 'category']],
             'processes' => [Activity::query()->where('project_id', $project->id)->whereNull('dataset_id')->where('name', '<>', 'Create Samples'), ['id', 'name', 'description', 'summary', 'category', 'atype']],
-            'files' => [File::query()->currentProjectFiles($project->id)->where('mime_type', '<>', 'directory'), ['id', 'name', 'path', 'mime_type', 'size']],
+            'files' => [File::query()->currentProjectFiles($project->id)->where('mime_type', '<>', 'directory'), ['id', 'name', 'path', 'mime_type', 'size', 'directory_id']],
             'directories' => [File::query()->currentProjectFiles($project->id)->where('mime_type', 'directory')->where(fn ($query) => $query->whereNull('path')->orWhere('path', '<>', '/')), ['id', 'name', 'path']],
         ];
 
@@ -35,6 +36,17 @@ class BuildProjectSummaryContextAction
         foreach ($queries as $name => [$query, $fields]) {
             $sections[$name] = $this->section($query, $fields, $textTruncated);
         }
+
+        $directoryIds = array_filter(array_column($sections['files']['examples'], 'directory_id'));
+        $paths = $directoryIds ? File::query()->currentProjectFiles($project->id)->where('mime_type', 'directory')
+            ->whereIn('id', $directoryIds)->pluck('path', 'id') : collect();
+        foreach ($sections['files']['examples'] as &$file) {
+            $directoryPath = $paths->get($file['directory_id']);
+            $file['project_path'] = $directoryPath !== null && $file['name'] !== null
+                ? $this->limitText(rtrim($directoryPath, '/').'/'.$file['name'], $textTruncated) : null;
+            unset($file['directory_id']);
+        }
+        unset($file);
 
         $navigation = [];
         foreach (['studies', 'datasets', 'samples', 'processes', 'files'] as $tab) {
@@ -50,6 +62,7 @@ class BuildProjectSummaryContextAction
                     'description' => $this->limitText($project->description, $textTruncated),
                 ],
                 'sections' => $sections,
+                'text_truncated' => $textTruncated,
             ],
             'navigation' => $navigation,
             'limits' => ['records_per_section' => self::RECORD_LIMIT, 'characters_per_field' => self::TEXT_LIMIT],

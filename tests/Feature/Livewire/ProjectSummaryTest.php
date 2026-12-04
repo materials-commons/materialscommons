@@ -76,19 +76,23 @@ class ProjectSummaryTest extends TestCase
         Queue::assertPushed(GenerateProjectSummaryJob::class, 2);
     }
 
-    public function test_stale_generation_can_be_retried_and_record_truncation_is_shown(): void
+    public function test_long_generation_shows_actual_progress_and_can_be_explicitly_retried(): void
     {
         $owner = User::factory()->create();
         $project = ProjectFactory::ownedBy($owner)->create();
-        SavedProjectSummary::query()->create([
+        $saved = SavedProjectSummary::query()->create([
             'project_id' => $project->id, 'summary' => 'Old result', 'stage' => 'generating',
             'stage_started_at' => now()->subHours(2), 'sources' => ['records_truncated' => true],
         ]);
         $this->actingAs($owner);
-        Livewire::test(ProjectSummary::class, ['project' => $project])
-            ->assertSee('Generation stopped responding.')
+        $component = Livewire::test(ProjectSummary::class, ['project' => $project])
+            ->assertSee('Waiting for the first model output')
+            ->assertDontSee('Generation stopped responding.')
             ->assertSee('Some source records or text were omitted or shortened due to size limits.')
-            ->call('generate')->assertSet('stage', 'queued')->assertSet('stale', false);
+            ->call('generate')->assertSet('stage', 'generating');
+        $saved->update(['progress_at' => now(), 'progress_bytes' => 123]);
+        $component->call('refreshSummary')->assertSee('Model output received: 123 bytes.')
+            ->assertSee('Last output')->call('retry')->assertSet('stage', 'queued');
         Queue::assertPushed(GenerateProjectSummaryJob::class, 1);
     }
 
