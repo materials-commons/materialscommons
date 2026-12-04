@@ -150,13 +150,6 @@
                 const originalRow = dt.row($(this).closest('tr')).node();
                 const entityId = Number(originalRow.dataset.entityId);
                 const category = originalRow.dataset.category || 'experimental';
-                let activityIds = [];
-
-                try {
-                    activityIds = JSON.parse(originalRow.dataset.activityIds || '[]');
-                } catch (e) {
-                    activityIds = [];
-                }
 
                 Livewire.dispatch('showEntitySidebar', {
                     entityId,
