@@ -5,6 +5,7 @@ namespace App\Traits\Files;
 use App\Helpers\PathHelpers;
 use App\Models\File;
 use App\Traits\CreateDirectories;
+use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -34,28 +35,29 @@ trait ImportFiles
         return $this->getOrCreateSingleDirectoryIfDoesNotExist($parentDir, $dirPath, $project, $ownerId);
     }
 
-    private function processFile($path, $disk, $location, $project, $ownerId, \SplFileInfo $finfo, $attachTo = null, string $projectLocation = "/")
+    private function processFile($path, $disk, $location, $project, $ownerId, \SplFileInfo $finfo, $attachTo = null,
+        string $projectLocation = "/")
     {
-        // Find or create the directory the file is in
-        $currentDir = $this->processDir(dirname($path), $disk, $location, $project, $ownerId, $projectLocation);
-
-        $checksum = md5_file($path);
-        $file = $this->matchingFileInDir($currentDir->id, $checksum, $finfo->getFilename());
-        if (!is_null($file)) {
-            $f = $this->handleProcessingOfExistingFile($file, $currentDir, $path);
-        } else {
-            $f = $this->handleProcessingOfNewFile($currentDir, $project, $ownerId, $path, $finfo);
-        }
-
-        if (is_null($f)) {
+        try {
+            // Find or create the directory the file is in
+            $currentDir = $this->processDir(dirname($path), $disk, $location, $project, $ownerId, $projectLocation);
+            $checksum = md5_file($path);
+            $file = $this->matchingFileInDir($currentDir->id, $checksum, $finfo->getFilename());
+            if (!is_null($file)) {
+                $f = $this->handleProcessingOfExistingFile($file, $currentDir, $path);
+            } else {
+                $f = $this->handleProcessingOfNewFile($currentDir, $project, $ownerId, $path, $finfo);
+            }
+            if (is_null($f)) {
+                return null;
+            }
+            if (!is_null($attachTo)) {
+                $attachTo->files()->attach($f);
+            }
+            return $f;
+        } catch (Exception $e) {
             return null;
         }
-
-        if (!is_null($attachTo)) {
-            $attachTo->files()->attach($f);
-        }
-
-        return $f;
     }
 
     private function matchingFileInDir($directoryId, $checksum, $name)
@@ -202,7 +204,8 @@ trait ImportFiles
             try {
                 chmod($to, 0777);
             } catch (\Exception $e) {
-                Log::log('error', "Error changing permissions on file {$file->id} from {$from} to {$to}: {$e->getMessage()}");
+                Log::log('error',
+                    "Error changing permissions on file {$file->id} from {$from} to {$to}: {$e->getMessage()}");
             }
 
         } catch (\Exception $e) {

@@ -79,13 +79,25 @@ class ImportGlobusUploadIntoProjectAction
 
     private function importUploadedFiles()
     {
+        $uploadPath = $this->globusUpload->path;
         // Sometimes path is blank. When this happens, just return true, so that this globus request gets cleaned up.
-        if (blank($this->globusUpload->path)) {
+        if (blank($uploadPath)) {
             return true;
         }
 
-        $dirIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->globusUpload->path),
-                                                     RecursiveIteratorIterator::SELF_FIRST);
+        // Make sure the directory still exists
+        if (!is_dir($uploadPath)) {
+            return true;
+        }
+
+        try {
+            // Last check in case the directory was deleted while the job was running
+            $dirIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($uploadPath),
+                RecursiveIteratorIterator::SELF_FIRST);
+        } catch (\Exception $e) {
+            return true;
+        }
+
         $fileCount = 0;
 
         $location = "__globus_uploads/{$this->globusUpload->uuid}";

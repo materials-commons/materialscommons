@@ -43,6 +43,9 @@ trait DatasetFileReplication
                 $parentId = $lastDir->id;
             } else {
                 $existingDir = File::getDirectoryByPath($dir->project_id, $path);
+                if (is_null($existingDir)) {
+                    continue;
+                }
                 $lastDir = $this->createReplicatedDir($existingDir, $parentId, $datasetId);
                 $parentId = $lastDir->id;
                 $this->replicatedDirectories[$path] = $lastDir;
