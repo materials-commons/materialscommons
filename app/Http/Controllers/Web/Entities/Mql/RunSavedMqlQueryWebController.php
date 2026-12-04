@@ -10,15 +10,20 @@ use App\Models\Project;
 use App\Models\SavedQuery;
 use App\Traits\Entities\EntityAndAttributeQueries;
 use App\Traits\Mql\MqlQueryBuilder;
+use App\Traits\Projects\CanAccessProject;
 
 class RunSavedMqlQueryWebController extends Controller
 {
     use MqlQueryBuilder;
     use EntityAndAttributeQueries;
+    use CanAccessProject;
 
     public function __invoke(CreateUsedActivitiesForEntitiesAction $createUsedActivities,
         RunMqlQueryAction $runMqlQueryAction, Project $project, SavedQuery $query)
     {
+        abort_unless(auth()->user()->is_admin || $this->userCanAccessProject(auth()->id(), $project), 404);
+        abort_unless($query->project_id === $project->id && $query->owner_id === auth()->id(), 404);
+
         $activities = $this->getProjectExperimentalActivities($project->id);
 
         $entities = Entity::with(['activities', 'experiments'])
@@ -36,6 +41,7 @@ class RunSavedMqlQueryWebController extends Controller
 
         return view('app.projects.entities.index', [
             'showExperiment' => true,
+            'category'          => 'experimental',
             'project'           => $project,
             'activities'        => $activities,
             'entities'          => $entities,

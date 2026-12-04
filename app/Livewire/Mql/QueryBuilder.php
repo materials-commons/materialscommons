@@ -143,6 +143,8 @@ class QueryBuilder extends Component
         SavedQuery::create(['project_id' => $this->project->id, 'owner_id' => auth()->id(),
             'name' => $this->saveName, 'description' => $this->saveDescription, 'query' => $selection]);
         $this->reset('saveName', 'saveDescription');
+        $this->showSavedQueries = true;
+        session()->flash('mql-query-saved', 'Query saved.');
         $this->dispatch('mql-query-saved');
     }
 

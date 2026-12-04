@@ -5,7 +5,7 @@
         : array_values((array) $activities);
 @endphp
 
-@if(Request::routeIs('projects.entities.*'))
+@if(Request::routeIs('projects.entities.*', 'projects.mql.run'))
     <x-mql.query-builder :category="$category" :activities="$activities" :project="$project"/>
 @endif
 

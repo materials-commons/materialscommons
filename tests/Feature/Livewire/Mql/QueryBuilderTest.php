@@ -15,6 +15,60 @@ class QueryBuilderTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Test]
+    public function saved_queries_refresh_and_are_scoped_to_owner_and_project(): void
+    {
+        $builder = $this->builder()->set('showBuilder', true)->set('showSavedQueries', true)
+            ->assertSee('No saved queries for this project.');
+        $user = auth()->user();
+        $project = $builder->get('project');
+        $otherProject = ProjectFactory::ownedBy($user)->create();
+        $otherUser = User::factory()->create();
+        $payload = ['activities' => ['Heating'], 'process_attrs' => [], 'sample_attrs' => []];
+        SavedQuery::create(['project_id' => $otherProject->id, 'owner_id' => $user->id, 'name' => 'Other project', 'query' => $payload]);
+        SavedQuery::create(['project_id' => $project->id, 'owner_id' => $otherUser->id, 'name' => 'Other owner', 'query' => $payload]);
+
+        $builder->call('addActivity')
+            ->set('activitySelections.0', ['name' => 'Heating', 'choice' => 'yes'])
+            ->set('saveName', 'My saved query')
+            ->set('saveDescription', 'A useful description')
+            ->call('saveQuery')
+            ->assertHasNoErrors()
+            ->assertSee('My saved query')
+            ->assertSee('A useful description')
+            ->assertSee('included')
+            ->assertSee('Run saved query')
+            ->assertDontSee('Other project')
+            ->assertDontSee('Other owner');
+    }
+
+    #[Test]
+    public function empty_query_cannot_be_saved(): void
+    {
+        $this->builder()->set('saveName', 'Empty')->call('saveQuery')
+            ->assertHasErrors(['saveName']);
+        $this->assertSame(0, SavedQuery::count());
+    }
+
+    #[Test]
+    public function current_query_summary_shows_empty_incomplete_and_selected_criteria(): void
+    {
+        $this->builder()->set('showBuilder', true)
+            ->assertSee('No criteria selected yet.')
+            ->assertSee('Run current query')
+            ->assertSee('Save current query')
+            ->assertDontSeeHtml('id="mql-builder-preview"')
+            ->call('addActivity')
+            ->call('addCriterion', 'processAttrs')
+            ->assertSee('Select a process')
+            ->assertSee('(enter value)')
+            ->set('activitySelections.0', ['name' => 'Heating', 'choice' => 'no'])
+            ->set('processAttrs.0', ['name' => 'Temperature', 'operator' => '>=', 'value' => '0'])
+            ->assertSee('excluded')
+            ->assertSee('Temperature')
+            ->assertSee('0');
+    }
+
     private function builder()
     {
         $user = User::factory()->create();
