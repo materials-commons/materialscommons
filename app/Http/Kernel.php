@@ -5,6 +5,7 @@ namespace App\Http;
 use App\Http\Middleware\ActivityInProject;
 use App\Http\Middleware\AddProjectNavigationBarCounts;
 use App\Http\Middleware\Authenticate;
+use App\Http\Middleware\AuthenticateWithUserApiToken;
 use App\Http\Middleware\CheckForMaintenanceMode;
 use App\Http\Middleware\DatasetInProject;
 use App\Http\Middleware\DetectDeviceType;
@@ -80,15 +81,7 @@ class Kernel extends HttpKernel
         ],
 
         'api' => [
-//            'throttle:300,1',
             'bindings',
-            UserCanAccessProject::class,
-            FileInProject::class,
-            ActivityInProject::class,
-            EntityInProject::class,
-            EntityStateInProject::class,
-            DatasetInProject::class,
-            ExperimentInProject::class,
         ],
     ];
 
@@ -109,6 +102,7 @@ class Kernel extends HttpKernel
         'signed'        => ValidateSignature::class,
         'throttle'      => ThrottleRequests::class,
         'verified'      => EnsureEmailIsVerified::class,
+        'api.token'     => AuthenticateWithUserApiToken::class,
         //        'feature'       => FeatureFlagState::class,
     ];
 

@@ -1,6 +1,14 @@
 <?php /** @noinspection PhpIncludeInspection */
 
 use App\Http\Controllers\Api\Users\GetApiTokenApiController;
+use App\Http\Middleware\ActivityInProject;
+use App\Http\Middleware\AuthenticateWithUserApiToken;
+use App\Http\Middleware\DatasetInProject;
+use App\Http\Middleware\EntityInProject;
+use App\Http\Middleware\EntityStateInProject;
+use App\Http\Middleware\ExperimentInProject;
+use App\Http\Middleware\FileInProject;
+use App\Http\Middleware\UserCanAccessProject;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,7 +39,18 @@ use Illuminate\Support\Facades\Route;
 //    Route::apiResource('/projects/{project}/values', ValuesAPIController::class);
 //});
 
-Route::group(['middleware' => 'auth:api'], function() {
+Route::group([
+    'middleware' => [
+        AuthenticateWithUserApiToken::class,
+        UserCanAccessProject::class,
+        FileInProject::class,
+        ActivityInProject::class,
+        EntityInProject::class,
+        EntityStateInProject::class,
+        DatasetInProject::class,
+        ExperimentInProject::class,
+    ],
+], function () {
     // Activities
     require base_path('routes/api_routes/activities_api.php');
     require base_path('routes/api_routes/activities_files_api.php');
