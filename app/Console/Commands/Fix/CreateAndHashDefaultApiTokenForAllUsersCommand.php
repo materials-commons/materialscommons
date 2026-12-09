@@ -27,7 +27,7 @@ class CreateAndHashDefaultApiTokenForAllUsersCommand extends Command
                 'name' => 'default',
                 'token' => hash('sha256', $token),
             ]);
-            $user->update(['api_token' => '']);
+            $user->update(['api_token' => null]);
         });
     }
 }
