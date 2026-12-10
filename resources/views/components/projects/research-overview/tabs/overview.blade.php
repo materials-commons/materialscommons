@@ -11,9 +11,12 @@
     $hasDescription = filled($project->description ?? null) || filled($project->summary ?? null);
 @endphp
 
-@can('viewSummary', $project)
-    <livewire:projects.research-overview.project-summary :project="$project" :key="'project-summary-' . $project->id" />
-@endcan
+@if(isInBeta('ai-summary'))
+    @can('viewSummary', $project)
+        <livewire:projects.research-overview.project-summary :project="$project"
+                                                             :key="'project-summary-' . $project->id"/>
+    @endcan
+@endif
 
 <div class="row g-3">
     <div class="col-12 col-lg-6">
@@ -25,10 +28,15 @@
 
                 <p class="text-muted">
                     This project contains
-                    <span class="fw-semibold">{{ number_format($project->file_count) }}</span> files,
-                    <span class="fw-semibold">{{ number_format($project->experiments_count) }}</span> studies,
-                    <span class="fw-semibold">{{ number_format($project->entities_count) }}</span> samples,
-                    and <span class="fw-semibold">{{ number_format($datasetsCount) }}</span> datasets.
+                    <span class="fw-semibold">{{ number_format($project->file_count) }}</span>
+                    files,
+                    <span class="fw-semibold">{{ number_format($project->experiments_count) }}</span>
+                    studies,
+                    <span class="fw-semibold">{{ number_format($project->entities_count) }}</span>
+                    samples,
+                    and
+                    <span class="fw-semibold">{{ number_format($datasetsCount) }}</span>
+                    datasets.
                 </p>
 
                 <div class="row g-2">
@@ -79,7 +87,9 @@
 
                     <div class="list-group-item px-0">
                         <div class="fw-semibold small">Review metadata readiness</div>
-                        <div class="text-muted small">Check sample attributes, process attributes, and dataset metadata.</div>
+                        <div class="text-muted small">Check sample attributes, process attributes, and dataset
+                            metadata.
+                        </div>
                     </div>
 
                     <div class="list-group-item px-0">
@@ -89,17 +99,17 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-2 mt-3">
-{{--                    <button type="button"--}}
-{{--                            class="btn btn-sm btn-outline-warning js-project-dashboard-show-tab"--}}
-{{--                            data-tab-target="#tab-project-dashboard-metadata">--}}
-{{--                        <i class="fas fa-clipboard-check me-1"></i>Metadata--}}
-{{--                    </button>--}}
+                    {{--                    <button type="button"--}}
+                    {{--                            class="btn btn-sm btn-outline-warning js-project-dashboard-show-tab"--}}
+                    {{--                            data-tab-target="#tab-project-dashboard-metadata">--}}
+                    {{--                        <i class="fas fa-clipboard-check me-1"></i>Metadata--}}
+                    {{--                    </button>--}}
 
-{{--                    <button type="button"--}}
-{{--                            class="btn btn-sm btn-outline-danger js-project-dashboard-show-tab"--}}
-{{--                            data-tab-target="#tab-project-dashboard-health">--}}
-{{--                        <i class="fas fa-heartbeat me-1"></i>Health--}}
-{{--                    </button>--}}
+                    {{--                    <button type="button"--}}
+                    {{--                            class="btn btn-sm btn-outline-danger js-project-dashboard-show-tab"--}}
+                    {{--                            data-tab-target="#tab-project-dashboard-health">--}}
+                    {{--                        <i class="fas fa-heartbeat me-1"></i>Health--}}
+                    {{--                    </button>--}}
 
                     <a href="{{ route('projects.upload-files', [$project]) }}"
                        class="btn btn-sm btn-outline-primary">
