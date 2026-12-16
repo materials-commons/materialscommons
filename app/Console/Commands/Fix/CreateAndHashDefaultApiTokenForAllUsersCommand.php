@@ -24,8 +24,8 @@ class CreateAndHashDefaultApiTokenForAllUsersCommand extends Command
                 $token = Str::random(80);
             }
             $user->apiTokens()->create([
-                'name' => 'default',
-                'token' => hash('sha256', $token),
+                'name'  => 'default',
+                'token' => $token,
             ]);
             $user->update(['api_token' => null]);
         });
