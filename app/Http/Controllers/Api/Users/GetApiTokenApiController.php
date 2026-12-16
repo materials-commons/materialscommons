@@ -27,6 +27,15 @@ class GetApiTokenApiController extends Controller
             now()->toDateString()
         );
 
+        $baseName = $name;
+        $suffix = 2;
+        while (UserApiToken::query()
+            ->where('owner_id', $user->id)
+            ->where('name', $name)
+            ->exists()) {
+            $name = sprintf('%s (%d)', $baseName, $suffix++);
+        }
+
         UserApiToken::create([
             'owner_id' => $user->id,
             'name'    => $name,
