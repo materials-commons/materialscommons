@@ -26,6 +26,7 @@ class ApiTokenRequest extends FormRequest
         return [
             'email'    => 'required',
             'password' => 'required',
+            'name'     => 'nullable|string|max:255',
         ];
     }
 }
